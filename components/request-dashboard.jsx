@@ -94,8 +94,8 @@ export default function RequestDashboard() {
           <button onClick={() => setFilter('all')} className="mt-2 text-[10px] font-bold text-indigo-600">مشاهده درخواست‌ها ←</button>
         </div>
         <div className="mt-5 flex items-center gap-3 border-t border-slate-100 pt-5">
-          <span className="grid size-9 place-items-center rounded-full bg-amber-100 text-xs font-bold text-amber-700">س‌ا</span>
-          <span><b className="block text-[11px]">سارا احمدی</b><small className="text-[9px] text-slate-400">دانشجوی کارشناسی</small></span>
+          <span className="grid size-9 place-items-center rounded-full bg-amber-100 text-xs font-bold text-amber-700">م‌ا</span>
+          <span><b className="block text-[11px]">مجید ابوطالبی</b><small className="text-[9px] text-slate-400">دانشجوی کارشناسی</small></span>
           <span className="mr-auto text-slate-300">•••</span>
         </div>
       </aside>
@@ -106,15 +106,15 @@ export default function RequestDashboard() {
           <div className="flex items-center gap-3">
             <button className="relative grid size-9 place-items-center rounded-xl border border-slate-100 text-slate-500 hover:bg-slate-50" aria-label="اعلان‌ها"><Icon name="bell" size={17}/><i className="absolute right-2 top-2 size-1.5 rounded-full bg-rose-500"/></button>
             <div className="hidden h-8 w-px bg-slate-100 sm:block" />
-            <div className="hidden text-left sm:block"><b className="block text-[10px]">سارا احمدی</b><small className="text-[9px] text-slate-400">شماره دانشجویی: ۴۰۲۱۲۳۴۵۶</small></div>
-            <span className="grid size-9 place-items-center rounded-full bg-amber-100 text-[11px] font-bold text-amber-700 sm:hidden">س‌ا</span>
-            <span className="hidden size-9 place-items-center rounded-full bg-amber-100 text-[11px] font-bold text-amber-700 sm:grid">س‌ا</span>
+            <div className="hidden text-left sm:block"><b className="block text-[10px]">مجید ابوطالبی</b><small className="text-[9px] text-slate-400">شماره دانشجویی: ۴۰۲۱۲۳۴۵۶</small></div>
+            <span className="grid size-9 place-items-center rounded-full bg-amber-100 text-[11px] font-bold text-amber-700 sm:hidden">م‌ا</span>
+            <span className="hidden size-9 place-items-center rounded-full bg-amber-100 text-[11px] font-bold text-amber-700 sm:grid">م‌ا</span>
           </div>
         </header>
 
         <div className="mx-auto max-w-[1200px] px-5 py-7 sm:px-8 sm:py-9">
           <section className="mb-7 flex flex-col justify-between gap-5 md:flex-row md:items-end">
-            <div><span className="text-[10px] font-bold text-indigo-600">خدمات دانشگاه</span><h2 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-800">سلام سارا <span className="inline-block">👋</span></h2><p className="mt-2 text-xs text-slate-400">درخواستت را ثبت کن و هر زمان خواستی وضعیتش را ببین.</p></div>
+            <div><span className="text-[10px] font-bold text-indigo-600">خدمات دانشگاه</span><h2 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-800">سلام مجید <span className="inline-block">👋</span></h2><p className="mt-2 text-xs text-slate-400">درخواستت را ثبت کن و هر زمان خواستی وضعیتش را ببین.</p></div>
             <button onClick={() => setDialogOpen(true)} className="flex h-11 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 text-xs font-bold text-white shadow-lg shadow-indigo-200 transition hover:-translate-y-0.5 hover:bg-indigo-700"><Icon name="plus" size={17}/> ثبت درخواست جدید</button>
           </section>
 
