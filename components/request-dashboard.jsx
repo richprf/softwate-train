@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { createRequest, deleteRequest, demoRequests, getRequests, requestCategories, requestStatuses } from '../lib/request-service.js';
+import { cancelRequest, createRequest, demoRequests, getRequests, requestCategories, requestStatuses } from '../lib/request-service.js';
 
 const numberFa = value => new Intl.NumberFormat('fa-IR').format(value);
 const formatDate = value => new Intl.DateTimeFormat('fa-IR', { day: 'numeric', month: 'short' }).format(new Date(`${value}T12:00:00`));
@@ -18,7 +18,7 @@ function Icon({ name, size = 20, className = '' }) {
     chevron: <path d="m9 18 6-6-6-6"/>,
     close: <><path d="m18 6-12 12M6 6l12 12"/></>,
     file: <><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10Z"/><path d="M13 3v7h7M8 14h8M8 17h6"/></>,
-    trash: <><path d="M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3"/></>,
+    clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
   };
   return <svg {...common}>{paths[name]}</svg>;
 }
@@ -33,6 +33,8 @@ export default function RequestDashboard() {
   const [filter, setFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [selectedRequest, setSelectedRequest] = useState(null);
+  const [cancelConfirm, setCancelConfirm] = useState(false);
   const [notice, setNotice] = useState('');
   const [form, setForm] = useState({ title: '', category: 'education', description: '' });
 
@@ -43,6 +45,7 @@ export default function RequestDashboard() {
     pending: requests.filter(item => item.status === 'pending').length,
     reviewing: requests.filter(item => item.status === 'reviewing').length,
     answered: requests.filter(item => item.status === 'answered').length,
+    cancelled: requests.filter(item => item.status === 'cancelled').length,
   }), [requests]);
 
   const visibleRequests = useMemo(() => requests.filter(item => {
@@ -63,9 +66,11 @@ export default function RequestDashboard() {
     window.setTimeout(() => setNotice(''), 3500);
   }
 
-  function remove(id) {
-    setRequests(deleteRequest(id));
-    setNotice('درخواست از فهرست نمایشی حذف شد.');
+  function cancel(id) {
+    setRequests(cancelRequest(id));
+    setSelectedRequest(null);
+    setCancelConfirm(false);
+    setNotice('درخواست لغو شد؛ سابقه‌اش در فهرست باقی ماند.');
     window.setTimeout(() => setNotice(''), 3000);
   }
 
@@ -131,10 +136,10 @@ export default function RequestDashboard() {
               <label className="flex h-9 w-full items-center gap-2 rounded-lg border border-slate-100 px-3 text-slate-400 sm:w-56"><Icon name="search" size={15}/><input value={query} onChange={event => setQuery(event.target.value)} className="w-full bg-transparent text-[10px] text-slate-700 outline-none placeholder:text-slate-400" placeholder="جست‌وجو در درخواست‌ها..."/></label>
             </div>
             <div className="flex gap-1 overflow-x-auto border-b border-slate-100 px-5 sm:px-6">
-              {[['all', 'همه'], ['pending', 'در انتظار'], ['reviewing', 'در حال بررسی'], ['answered', 'پاسخ داده‌شده']].map(([key, label]) => <button key={key} onClick={() => setFilter(key)} className={`shrink-0 border-b-2 px-3 py-3 text-[10px] transition ${filter === key ? 'border-indigo-600 font-bold text-indigo-600' : 'border-transparent text-slate-400 hover:text-slate-700'}`}>{label}<span className="mr-1 text-[9px] opacity-70">{numberFa(counts[key])}</span></button>)}
+              {[['all', 'همه'], ['pending', 'در انتظار'], ['reviewing', 'در حال بررسی'], ['answered', 'پاسخ داده‌شده'], ['cancelled', 'لغوشده']].map(([key, label]) => <button key={key} onClick={() => setFilter(key)} className={`shrink-0 border-b-2 px-3 py-3 text-[10px] transition ${filter === key ? 'border-indigo-600 font-bold text-indigo-600' : 'border-transparent text-slate-400 hover:text-slate-700'}`}>{label}<span className="mr-1 text-[9px] opacity-70">{numberFa(counts[key])}</span></button>)}
             </div>
             <div className="hidden grid-cols-[minmax(0,1.5fr)_1fr_1fr_1fr_36px] gap-4 bg-slate-50/70 px-6 py-3 text-[9px] font-bold text-slate-400 md:grid"><span>عنوان درخواست</span><span>دسته‌بندی</span><span>تاریخ ثبت</span><span>وضعیت</span><span/></div>
-            {visibleRequests.length ? <div className="divide-y divide-slate-100">{visibleRequests.map(request => <RequestRow key={request.id} request={request} onDelete={remove}/>)}</div> : <div className="grid justify-items-center px-6 py-14 text-center"><span className="grid size-12 place-items-center rounded-2xl bg-slate-50 text-slate-400"><Icon name="inbox" size={21}/></span><b className="mt-3 text-xs">درخواستی پیدا نشد</b><p className="mt-1 text-[10px] text-slate-400">عبارت جست‌وجو یا فیلتر را تغییر بده.</p></div>}
+            {visibleRequests.length ? <div className="divide-y divide-slate-100">{visibleRequests.map(request => <RequestRow key={request.id} request={request} onOpen={item => { setSelectedRequest(item); setCancelConfirm(false); }}/>)}</div> : <div className="grid justify-items-center px-6 py-14 text-center"><span className="grid size-12 place-items-center rounded-2xl bg-slate-50 text-slate-400"><Icon name="inbox" size={21}/></span><b className="mt-3 text-xs">درخواستی پیدا نشد</b><p className="mt-1 text-[10px] text-slate-400">عبارت جست‌وجو یا فیلتر را تغییر بده.</p></div>}
             <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3 text-[9px] text-slate-400 sm:px-6"><span>نمایش {numberFa(visibleRequests.length)} از {numberFa(requests.length)} درخواست</span><span>نسخه‌ی نمایشی</span></div>
           </section>
           <p className="mt-6 text-center text-[9px] text-slate-400">هم‌دانشجو · سامانه‌ی ساده‌ی خدمات دانشجویی</p>
@@ -142,6 +147,7 @@ export default function RequestDashboard() {
       </main>
 
       {notice && <div role="status" className="fixed bottom-5 left-5 z-50 flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-[11px] text-white shadow-xl"><span className="grid size-5 place-items-center rounded-full bg-emerald-500">✓</span>{notice}</div>}
+      {selectedRequest && <RequestDetails request={selectedRequest} cancelConfirm={cancelConfirm} setCancelConfirm={setCancelConfirm} onCancel={() => cancel(selectedRequest.id)} onClose={() => { setSelectedRequest(null); setCancelConfirm(false); }} />}
       {dialogOpen && <div className="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-slate-900/40 p-4 backdrop-blur-sm" onMouseDown={event => { if (event.target === event.currentTarget) setDialogOpen(false); }}>
         <form onSubmit={submitRequest} className="my-auto w-full max-w-[520px] rounded-2xl bg-white p-5 shadow-2xl sm:p-7">
           <div className="mb-6 flex items-start justify-between"><div><span className="text-[10px] font-bold text-indigo-600">فرم خدمات دانشجویی</span><h3 className="mt-2 text-lg font-extrabold">ثبت درخواست جدید</h3><p className="mt-1 text-[10px] text-slate-400">موضوعت را بنویس تا به واحد مربوطه ارجاع شود.</p></div><button type="button" onClick={() => setDialogOpen(false)} className="grid size-9 place-items-center rounded-lg bg-slate-50 text-slate-500 hover:bg-slate-100" aria-label="بستن"><Icon name="close" size={17}/></button></div>
@@ -165,15 +171,51 @@ function CategoryCard({ icon, color, title, text, onClick }) {
   return <button onClick={onClick} className="group flex items-center gap-4 rounded-2xl border border-slate-100 bg-white p-4 text-right shadow-sm shadow-slate-200/30 transition hover:-translate-y-0.5 hover:border-indigo-100 hover:shadow-md"><span className={`grid size-11 shrink-0 place-items-center rounded-[14px] text-xl ${tones[color]}`}>{icon}</span><span className="min-w-0 flex-1"><b className="block text-xs">{title}</b><small className="mt-1 block truncate text-[9px] text-slate-400">{text}</small></span><span className="grid size-8 shrink-0 place-items-center rounded-full bg-slate-50 text-slate-400 transition group-hover:bg-indigo-50 group-hover:text-indigo-600"><Icon name="chevron" size={16}/></span></button>;
 }
 
-function RequestRow({ request, onDelete }) {
+function RequestRow({ request, onOpen }) {
   const category = requestCategories.find(item => item.id === request.category) || requestCategories[0];
   const status = requestStatuses[request.status] || requestStatuses.pending;
-  const toneClass = { pending: 'bg-amber-50 text-amber-700 ring-amber-100', reviewing: 'bg-sky-50 text-sky-700 ring-sky-100', answered: 'bg-emerald-50 text-emerald-700 ring-emerald-100' }[status.tone];
+  const toneClass = { pending: 'bg-amber-50 text-amber-700 ring-amber-100', reviewing: 'bg-sky-50 text-sky-700 ring-sky-100', answered: 'bg-emerald-50 text-emerald-700 ring-emerald-100', cancelled: 'bg-slate-100 text-slate-600 ring-slate-200' }[status.tone];
   return <article className="grid gap-3 px-5 py-4 transition hover:bg-slate-50/60 md:grid-cols-[minmax(0,1.5fr)_1fr_1fr_1fr_36px] md:items-center md:gap-4 md:px-6">
     <div className="flex min-w-0 items-center gap-3"><CategoryIcon category={request.category}/><div className="min-w-0"><b className="block truncate text-[11px] font-bold text-slate-700">{request.title}</b><span className="mt-1 block text-[9px] text-slate-400">کد پیگیری: {request.id}</span></div></div>
     <div className="flex items-center justify-between md:block"><span className="text-[9px] text-slate-400 md:hidden">دسته‌بندی</span><span className="text-[10px] text-slate-600">{category.label}</span></div>
     <div className="flex items-center justify-between md:block"><span className="text-[9px] text-slate-400 md:hidden">تاریخ ثبت</span><span className="text-[10px] text-slate-600">{formatDate(request.date)}</span></div>
     <div className="flex items-center justify-between md:block"><span className="text-[9px] text-slate-400 md:hidden">وضعیت</span><span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[9px] ring-1 ring-inset ${toneClass}`}><i className="size-1.5 rounded-full bg-current"/>{status.label}</span></div>
-    <button onClick={() => onDelete(request.id)} title="حذف درخواست نمایشی" aria-label={`حذف ${request.title}`} className="grid size-8 justify-self-end place-items-center rounded-lg text-slate-300 hover:bg-rose-50 hover:text-rose-500 md:justify-self-center"><Icon name="trash" size={15}/></button>
+    <button onClick={() => onOpen(request)} title="مشاهده جزئیات" aria-label={`جزئیات ${request.title}`} className="grid size-8 justify-self-end place-items-center rounded-lg text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 md:justify-self-center"><Icon name="chevron" size={16}/></button>
   </article>;
+}
+
+function RequestDetails({ request, cancelConfirm, setCancelConfirm, onCancel, onClose }) {
+  const status = requestStatuses[request.status] || requestStatuses.pending;
+  const category = requestCategories.find(item => item.id === request.category) || requestCategories[0];
+  const progress = { pending: 0, reviewing: 1, answered: 2 }[request.status];
+  const steps = ['ثبت درخواست', 'بررسی توسط کارشناس', 'پاسخ نهایی'];
+
+  return <div className="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-slate-900/40 p-4 backdrop-blur-sm" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+    <section role="dialog" aria-modal="true" aria-labelledby="request-detail-title" className="my-auto w-full max-w-[560px] rounded-2xl bg-white p-5 shadow-2xl sm:p-7">
+      <header className="flex items-start justify-between gap-4 border-b border-slate-100 pb-5">
+        <div className="flex items-center gap-3"><CategoryIcon category={request.category}/><div><span className="text-[9px] font-bold text-indigo-600">کد پیگیری {request.id}</span><h2 id="request-detail-title" className="mt-1 text-sm font-extrabold">{request.title}</h2></div></div>
+        <button type="button" onClick={onClose} className="grid size-9 shrink-0 place-items-center rounded-lg bg-slate-50 text-slate-500 hover:bg-slate-100" aria-label="بستن جزئیات"><Icon name="close" size={17}/></button>
+      </header>
+      <div className="grid grid-cols-2 gap-3 py-5 sm:grid-cols-3">
+        <div className="rounded-xl bg-slate-50 p-3"><span className="block text-[9px] text-slate-400">دسته‌بندی</span><b className="mt-1 block text-[10px]">{category.label}</b></div>
+        <div className="rounded-xl bg-slate-50 p-3"><span className="block text-[9px] text-slate-400">تاریخ ثبت</span><b className="mt-1 block text-[10px]">{formatDate(request.date)}</b></div>
+        <div className="rounded-xl bg-slate-50 p-3"><span className="block text-[9px] text-slate-400">وضعیت فعلی</span><b className="mt-1 block text-[10px]">{status.label}</b></div>
+      </div>
+      <div className="rounded-xl border border-slate-100 p-4"><h3 className="text-[10px] font-bold text-slate-600">توضیحات درخواست</h3><p className="mt-2 whitespace-pre-wrap text-[11px] leading-7 text-slate-500">{request.description}</p></div>
+      {request.status === 'cancelled' ? <div className="mt-5 rounded-xl bg-slate-50 p-4 text-[10px] leading-6 text-slate-500">این درخواست توسط شما لغو شده و برای حفظ سابقه در فهرست باقی مانده است.</div> : <div className="mt-6">
+        <h3 className="mb-4 text-[11px] font-bold">روند پیگیری</h3>
+        <ol className="space-y-0">{steps.map((step, index) => {
+          const complete = request.status === 'answered' || index < progress;
+          const current = request.status !== 'answered' && index === progress;
+          return <li key={step} className="relative flex gap-3 pb-4 last:pb-0">
+            {index < steps.length - 1 && <span className={`absolute right-[9px] top-5 h-full w-px ${complete ? 'bg-indigo-300' : 'bg-slate-200'}`}/>}
+            <span className={`relative z-10 grid size-5 shrink-0 place-items-center rounded-full text-[9px] ${complete ? 'bg-indigo-600 text-white' : current ? 'border-2 border-indigo-500 bg-white text-indigo-600' : 'border border-slate-200 bg-white text-slate-300'}`}>{complete ? '✓' : numberFa(index + 1)}</span>
+            <div className="flex-1"><b className={`text-[10px] ${current || complete ? 'text-slate-700' : 'text-slate-400'}`}>{step}</b>{current && request.status === 'pending' && <p className="mt-1 text-[9px] text-slate-400">درخواست ثبت شده و در صف بررسی است.</p>}{current && request.status === 'reviewing' && <p className="mt-1 text-[9px] text-slate-400">کارشناس مربوطه در حال بررسی درخواست است.</p>}{index === 2 && request.status === 'answered' && request.response && <p className="mt-1 rounded-lg bg-emerald-50 p-3 text-[10px] leading-6 text-emerald-800">{request.response}</p>}</div>
+          </li>;
+        })}</ol>
+      </div>}
+      {request.status === 'pending' && <div className="mt-6 border-t border-slate-100 pt-4">{cancelConfirm ? <div className="rounded-xl border border-rose-100 bg-rose-50 p-4"><b className="text-[10px] text-rose-700">از لغو این درخواست مطمئنی؟</b><p className="mt-1 text-[9px] text-rose-600">سابقه‌ی درخواست باقی می‌ماند، اما دیگر برای بررسی ارسال نمی‌شود.</p><div className="mt-3 flex gap-2"><button onClick={onCancel} className="h-9 rounded-lg bg-rose-600 px-4 text-[10px] font-bold text-white hover:bg-rose-700">بله، لغو شود</button><button onClick={() => setCancelConfirm(false)} className="h-9 rounded-lg border border-rose-200 bg-white px-4 text-[10px] font-bold text-rose-600">بازگشت</button></div></div> : <button onClick={() => setCancelConfirm(true)} className="text-[10px] font-bold text-rose-600 hover:text-rose-700">لغو این درخواست</button>}</div>}
+      {request.status === 'answered' && !request.response && <div className="mt-5 rounded-xl bg-emerald-50 p-4 text-[10px] leading-6 text-emerald-800">پاسخ این درخواست ثبت شده است. برای دریافت جزئیات بیشتر با واحد مربوطه تماس بگیر.</div>}
+    </section>
+  </div>;
 }
